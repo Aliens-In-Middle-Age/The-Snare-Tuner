@@ -30,31 +30,36 @@ button:disabled{opacity:.45}
 .segs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg{display:flex;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px}.seg button{flex:1;padding:0 4px;background:none;box-shadow:none;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--sel);color:var(--dark)}
-#mode,#pre,#fix,#refset{grid-column:1/-1}
+#mode,#pre,#fix,#refset,#steps{grid-column:1/-1}
 #pre button{min-height:58px;font-size:15px;line-height:1.15;padding:0 2px}#pre small{display:block;font-size:13px;font-weight:500;margin-top:3px;white-space:nowrap}
 #fix{background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px;min-height:58px;display:flex;align-items:center;justify-content:center}
 #refset button{width:100%;min-height:58px}
+#steps{display:flex;gap:6px;list-style:none;padding:0}#steps li{flex:1;margin:0;padding-top:5px;border-top:4px solid var(--line);font-size:14px;line-height:1.3;text-align:center;color:var(--soft)}
+#steps li.past{border-color:#63c97a}#steps li[aria-current]{border-color:var(--sel);color:var(--sel);font-weight:700}
 [hidden]{display:none!important}
 </style>
 <div class="segs">
 <div class="seg" id="n" role="group" aria-label="ボルト数"><button data-v="8">8本</button><button data-v="10">10本</button></div>
 <div class="seg" id="head" role="group" aria-label="ヘッド"><button data-v="top">打面</button><button data-v="bot">裏面</button></div>
-<div class="seg" id="mode" role="group" aria-label="測り方"><button data-v="lug">ボルトごと</button><button data-v="whole">全体の音程</button></div>
+<div class="seg" id="mode" role="group" aria-label="測り方"><button data-v="guide">ガイド</button><button data-v="lug">ボルトごと</button><button data-v="whole">全体の音程</button></div>
 <div class="seg" id="pre" role="group" aria-label="打面の高さ"><button data-v="low">Low<small>247Hz B3</small></button><button data-v="med">Medium<small>262Hz C4</small></button><button data-v="mh">Medium High<small>293Hz D4</small></button><button data-v="high">High<small>330Hz E4</small></button></div>
 <div id="fix">裏面の目標　<b>400Hz（G4）</b>　固定</div>
+<ol id="steps"><li>中央</li><li>ボルト</li><li>合わせる</li><li>確認</li></ol>
 <div id="refset"><button id="useref">選んでいるボルトを基準にする</button></div>
 </div>
 <style>
 #drum{display:block;width:100%;max-width:440px;margin:10px auto 0;touch-action:manipulation}
 #drum text{text-anchor:middle;font-family:-apple-system,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700}
 .lug{cursor:pointer;outline:none}.lug:focus-visible circle{stroke:var(--sel);stroke-width:5}
-#say{text-align:center;min-height:58px;margin:4px 0 8px}#say b{display:block;font-size:24px;line-height:1.3}
+#say{text-align:center;min-height:58px;margin:4px 0 8px}#say b{display:block;text-wrap:balance;font-size:24px;line-height:1.3}
 #meter{height:8px;background:var(--inset);border-radius:4px;overflow:hidden;margin:0 0 10px}#meter i{display:block;height:100%;width:100%;background:var(--sel);transform:scaleX(0);transform-origin:left}
+#gbtn{width:100%;margin-bottom:12px}
 #mic{width:100%;min-height:56px;font-size:18px;background:var(--sel);color:var(--dark)}#mic.on{background:var(--inset);color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
 .row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:4px 6px;line-height:1.25}#demo small{display:block;font-size:13px;font-weight:500}
 </style>
 <svg id="drum" viewBox="0 0 400 400" role="group" aria-label="上から見たスネア"></svg>
 <div id="say" role="status" aria-live="polite"></div>
+<button id="gbtn" hidden>中央を測って確かめる</button>
 <div id="meter" aria-hidden="true"><i></i></div>
 <button id="mic">マイクを使って始める</button>
 <div class="row"><button id="demo">お手本の音<small></small></button><button id="undo" disabled>元に戻す</button><button id="clear">全部消す</button></div>
@@ -74,22 +79,28 @@ ol,ul{padding-left:1.3em;margin:0}li{margin:6px 0}
 <h2>測り方</h2>
 <ol>
 <li>スナッピーを外し、反対側のヘッドをタオルやクッションでふさぎます。</li>
-<li>「ボルトごと」で高さをそろえます。選んだボルトの内側3cmほどを軽く叩きます。中央に指をそっと触れておくと、ボルトの音がはっきり出ます。</li>
-<li>「全体の音程」で高さを合わせます。指を離して中央を叩き、全部のボルトを同じ量だけ回します。</li>
-<li>青は締める、赤は緩める。差が1%以内なら緑です。仕上げにもう一度ボルトごとの差を確かめます。</li>
+<li>「ガイド」で目標を選び、指を離して中央を3回叩きます。</li>
+<li>全部のボルトを1周測ります。選んだボルトの内側3cmほどを軽く叩きます。中央に指をそっと触れておくと、ボルトの音がはっきり出ます。</li>
+<li>中央とボルトの比率から、ボルトの狙いの高さが決まります。青は締める、赤は緩める。差が1%以内なら緑です。</li>
+<li>最後に中央を測ります。ずれていれば、全部のボルトを同じだけ少しずつ回し、もう一度中央を測ります。</li>
 </ol>
+<p class="note">「ボルトごと」と「全体の音程」は、片方だけを測りたいときに使います。</p>
 <p class="note">裏面は、裏返して見た向きで時計回りに数えます。録音や送信はせず、測った数値だけをこのブラウザに保存します。</p>
 </div></section>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='snare-v1',TOL=.01;
 const blank=()=>({lug:{},ref:null,whole:null});
-let S={n:8,head:'top',mode:'whole',pre:'med',auto:true,sens:60,d:{}};
-try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+let S={n:8,head:'top',mode:'guide',pre:'med',auto:true,sens:60,d:{}};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(!S.g1){S.mode='guide';S.g1=1}}catch(e){}
 let sel=0,hits=[],live=null,msg=null,prev=null,done=false;
 const PRE={low:247,med:262,mh:293,high:330},W=()=>S.head=='bot'?400:PRE[S.pre]||262,
-R=()=>{const l=D().lug,k=D().ref??Object.keys(l)[0];return k!=null&&l[k]!=null?+k:null},T=()=>S.mode=='whole'?W():R()==null?null:D().lug[R()];
+G=()=>S.mode=='guide',L=()=>S.mode=='lug'||G()&&/lugs|tune/.test(GD().step),MAP=()=>G()?GD().lug:D().lug,
+R=()=>{if(G())return null;const l=D().lug,k=D().ref??Object.keys(l)[0];return k!=null&&l[k]!=null?+k:null},T=()=>G()?(GD().step=='lugs'?null:GD().step=='tune'?GD().aim:W()):S.mode=='whole'?W():R()==null?null:D().lug[R()];
 const D=()=>S.d[S.n+S.head]??=blank();
+// ガイド: center（中央を測る）→ lugs（1周測る）→ tune（狙いに合わせる）→ check（中央を確認）→ done
+// ratio = ボルトの平均 ÷ 中央、aim = 目標 × ratio。stale はボルトを測り直さずに中央へ進んだ印（比率を更新しない）
+const GD=()=>D().g??={step:'center',c:null,lug:{},ratio:null,aim:null,stale:false,note:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const keep=()=>{prev=JSON.stringify(S.d);$('undo').disabled=false};
 const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
@@ -99,35 +110,88 @@ const state=v=>{const t=T();if(v==null||!t)return'none';const r=v/t-1;return Mat
 const P=(r,a)=>[200+r*Math.cos(a),200+r*Math.sin(a)].map(x=>x.toFixed(1)).join();
 
 function draw(){
-  const n=S.n,d=D(),lug=S.mode=='lug',st=2*Math.PI/n;let h='<circle cx="200" cy="206" r="164" fill="#0b0c0f"/><circle cx="200" cy="200" r="163" fill="#8d8b84"/><circle cx="200" cy="200" r="155" fill="#474a51"/><circle cx="200" cy="200" r="149" fill="#101115"/>';
+  const n=S.n,d=D(),lug=L(),gd=G()?GD():null,m=MAP(),st=2*Math.PI/n;let h='<circle cx="200" cy="206" r="164" fill="#0b0c0f"/><circle cx="200" cy="200" r="163" fill="#8d8b84"/><circle cx="200" cy="200" r="155" fill="#474a51"/><circle cx="200" cy="200" r="149" fill="#101115"/>';
   const col={ok:'#63c97a',none:'#3a3d46',low:'#5f9fe0',high:'#d9706c'};
   for(let i=0;i<n;i++){
-    const a=-Math.PI/2+i*st,s=state(lug?d.lug[i]:live??d.whole),c=col[s];
+    const a=-Math.PI/2+i*st,s=state(lug?m[i]:live??(gd?gd.step=='done'?gd.c:null:d.whole)),c=col[s];
     const tri=[[P(82,a-st/2),P(143,a-st/2),P(143,a)],[P(82,a-st/2),P(143,a),P(82,a+st/2)],[P(82,a+st/2),P(143,a),P(143,a+st/2)]];
     tri.forEach((t,k)=>{const p=t.join(' ');h+=`<polygon points="${p}" fill="${c}" stroke="${c}"/><polygon points="${p}" fill="#101115" opacity="${[.02,.13,.25][(k+i)%3]}"/>`});
   }
   h+=`<polygon points="${[...Array(n)].map((_,i)=>P(82,-Math.PI/2+(i+.5)*st)).join(' ')}" fill="#101115" stroke="#31343c" stroke-width="2"/>`;
   for(let i=0;i<n;i++){
-    const a=-Math.PI/2+i*st,v=d.lug[i],s=state(v),on=lug&&i==sel,[x,y]=P(176,a).split(','),[u,w]=P(112,a).split(',');
-    if(lug&&v!=null){const q=v-T(),t=i==R()?'基準':Math.abs(q)<.5?'0':(q>0?'+':'−')+Math.abs(q).toFixed(0);h+=`<text x="${u}" y="${+w+8}" font-size="23" fill="#101115">${t}</text>`}
+    const a=-Math.PI/2+i*st,v=m[i],on=lug&&i==sel,[x,y]=P(176,a).split(','),[u,w]=P(112,a).split(',');
+    if(lug&&v!=null){const q=v-T(),t=!T()?v.toFixed(0):i==R()?'基準':Math.abs(q)<.5?'0':(q>0?'+':'−')+Math.abs(q).toFixed(0);h+=`<text x="${u}" y="${+w+8}" font-size="23" fill="${T()?'#101115':'#e9e6dd'}">${t}</text>`}
     h+=`<g class="lug" data-i="${i}" ${lug?'tabindex="0" role="button"':''} aria-label="ボルト${i+1}${v!=null?' '+v.toFixed(1)+'Hz':''}" ${on?'aria-pressed="true"':''} opacity="${lug?1:.45}"><circle cx="${x}" cy="${y}" r="28" fill="transparent"/><circle cx="${x}" cy="${y}" r="20" fill="${on?'#f0a93b':'#1d1f24'}" stroke="${on?'#f0a93b':'#8d8b84'}" stroke-width="3"/><text x="${x}" y="${+y+8}" font-size="24" fill="${on?'#191307':'#e9e6dd'}">${i+1}</text></g>`;
   }
-  const v=live??(lug?d.lug[sel]:d.whole),cs=v==null||msg?'':state(v);
+  const v=live??(lug?m[sel]:gd?gd.step=='done'?gd.c:null:d.whole),cs=v==null||msg?'':state(v);
   h+=`<text x="200" y="${v?207:212}" font-size="${v?47:34}" fill="${cs=='ok'?'#63c97a':'#e9e6dd'}">${v?v.toFixed(1):'– – –'}</text><text x="200" y="232" font-size="20" fill="#a9a69d">${v?'Hz  '+note(v):'Hz'}</text><text x="200" y="158" font-size="18" fill="#a9a69d">${lug?'ボルト '+(sel+1):'全体'}</text>`;
   const f=document.activeElement?.dataset?.i;$('drum').innerHTML=h;if(f!=null)$('drum').querySelector(`.lug[data-i="${f}"]`)?.focus();
-  let a,b='';
+  let a,b='',k=null;
   if(msg)[a,b]=msg;
+  else if(gd)[a,b,k]=say(gd,v);
   else if(done){a='ボルトがそろいました';b='次は「全体の音程」で中央の高さを合わせます'}
   else{const q=state(v),t=T(),c=hits.length?`・${Math.min(hits.length,3)}/3打`:'',w=k=>S.d[S.n+k]?.whole;
     if(v==null){a=lug?`ボルト${sel+1}の近くを叩いてください`:'中央を叩いてください';b=!lug?`目標 ${t}Hz`:t?`基準 ${t.toFixed(1)}Hz（ボルト${R()+1}）`:'最初に測ったボルトが基準になります'}
     else if(lug&&sel==R()){a='基準のボルトです';b='ほかのボルトをこの高さにそろえます'+c}
     else{a={ok:'ちょうどいい',low:'締める',high:'緩める'}[q];b=`${lug?'基準':'目標'} ${lug?t.toFixed(1):t}Hz との差 ${v<t?'−':'+'}${Math.abs(v-t).toFixed(1)}Hz`+c;
       if(!lug)b+=q!='ok'?'<br>全部のボルトを同じ量だけ、少しずつ回します':w('top')&&w('bot')?`<br>裏面は打面の${(w('bot')/w('top')).toFixed(2)}倍`:''}}
-  $('say').innerHTML=`<b class="${msg||done||(lug&&sel==R())?'':cs}">${a}</b>${b}`;
+  $('say').innerHTML=`<b class="${msg||done||(lug&&!gd&&sel==R())?'':k??cs}">${a}</b>${b}`;
   for(const k of['n','head','mode','pre'])for(const e of $(k).children)e.setAttribute('aria-pressed',e.dataset.v==S[k]);
-  $('lugset').hidden=!lug;$('pre').hidden=lug||S.head!='top';$('fix').hidden=lug||S.head!='bot';$('refset').hidden=!lug;$('demo').disabled=!T();$('demo').lastChild.textContent=T()?T().toFixed(lug?1:0)+'Hz':'基準を測ると鳴ります';$('useref').disabled=d.lug[sel]==null||sel==R();
+  const only=S.mode=='lug';$('lugset').hidden=$('refset').hidden=!only;$('pre').hidden=only||S.head!='top';$('fix').hidden=only||S.head!='bot';
+  $('steps').hidden=!gd;$('gbtn').hidden=gd?.step!='tune';$('clear').textContent=gd?'最初から':'全部消す';
+  if(gd){const at=['center','lugs','tune','check','done'].indexOf(gd.step);[...$('steps').children].forEach((e,i)=>{e.className=i<at?'past':'';i==at?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')})}
+  $('demo').disabled=!T();$('demo').lastChild.textContent=T()?T().toFixed(lug?1:0)+'Hz':gd?'狙いが出ると鳴ります':'基準を測ると鳴ります';$('useref').disabled=d.lug[sel]==null||sel==R();
 }
-function pick(i){sel=i;hits=[];live=msg=null;done=false;draw()}
+function pick(i){tok++;hold=false;sel=i;hits=[];live=msg=null;done=false;draw()}
+
+let tok=0,hold=false;
+const later=f=>{const k=++tok;hold=true;setTimeout(()=>{if(k==tok){hold=false;f()}},900)};
+const signed=x=>(x<0?'−':'+')+Math.abs(x).toFixed(1)+'Hz',near=(v,t,p)=>Math.abs(v/t-1)<=p;
+// 画面の指示 [見出し, 説明, 色]
+function say(g,v){
+  const n=hits.length?`${Math.min(hits.length,3)}/3打`:'',t=W(),k=sel+1;
+  if(g.step=='center')return n?['そのまま中央を叩いてください',`${n}・目標 ${t}Hz`,'']:['中央を叩いてください',`指を離して叩き、いまの高さを測ります<br>目標 ${t}Hz`,''];
+  if(g.step=='check')return n?['そのまま中央を叩いてください',`${n}・目標 ${t}Hz との差 ${signed(live-t)}`,'']:['中央を叩いてください',`指を離して叩き、仕上がりを確かめます<br>目標 ${t}Hz`,''];
+  if(g.step=='done')return['完成です',`中央 ${g.c.toFixed(1)}Hz・目標 ${t}Hz との差 ${signed(g.c-t)}`,'ok'];
+  if(g.step=='lugs')return[`ボルト${k}の近くを叩いてください`,n||`1周測って狙いの高さを計算します（済み ${Object.keys(g.lug).length}/${S.n}本）`,''];
+  const q=state(v),word={ok:'ちょうどいい',low:'締める',high:'緩める'}[q],to=v==null?`ボルト${k}の近くを叩いてください`:`ボルト${k}：${word}（${signed(v-g.aim)}）`;
+  if(g.note)return[g.note[0],`${g.note[1]}<br>${g.note[3]?'回したら下のボタンで中央を測ります':to}`,g.note[2]];
+  return v==null?[to,`狙い ${g.aim.toFixed(1)}Hz`,'']:[word,`狙い ${g.aim.toFixed(1)}Hz との差 ${signed(v-g.aim)}${n&&'・'+n}`,q];
+}
+// ほかと大きく違う値（倍音の拾い違い）を除いた平均
+const avg=l=>{const a=Object.values(l),m=med(a),b=a.filter(x=>near(x,m,.2));return b.reduce((x,y)=>x+y,0)/b.length};
+const gsel=()=>{const g=GD(),o=order(S.n);return(g.step=='lugs'?o.find(i=>g.lug[i]==null):g.step=='tune'?o.find(i=>state(g.lug[i])!='ok'):0)??0};
+const go=step=>{GD().step=step;save();pick(gsel())};
+function toTune(){const g=GD();g.step='tune';if(order(S.n).every(i=>state(g.lug[i])=='ok')){g.stale=false;return go('check')}go('tune')}
+function measured(){ // 1周測り終えた
+  const g=GD();g.ratio=avg(g.lug)/g.c;g.aim=W()*g.ratio;g.stale=false;
+  g.note=[`ボルトの狙いは ${g.aim.toFixed(0)}Hz`,`中央の${g.ratio.toFixed(2)}倍で計算しました`,''];
+  if(near(g.c,W(),TOL)&&Object.values(g.lug).every(v=>near(v,g.aim,TOL)))return go('done');toTune();
+}
+function checked(){ // 確認で中央を測り終えた
+  const g=GD(),t=W(),ok=near(g.c,t,TOL),l=Object.values(g.lug),even=l.length==S.n&&l.every(v=>near(v,g.aim,.025));
+  if(ok&&(!g.stale||even))return go('done');
+  if(ok){g.lug={};g.note=['中央は合いました','最後にボルトのばらつきを確かめます','ok']}
+  else{if(g.stale)g.lug={};else{g.ratio=avg(g.lug)/g.c;g.aim=t*g.ratio}
+    const low=g.c<t;g.note=[`全部を同じだけ少し${low?'締める':'緩める'}`,`中央 ${g.c.toFixed(1)}Hz（目標との差 ${signed(g.c-t)}）・ボルトの狙い ${g.aim.toFixed(0)}Hz`,low?'low':'high',1]}
+  go('tune');
+}
+function gotGuide(buf,sr){
+  const g=GD(),st=g.step;if(hold||st=='done')return;
+  const o=Object.entries(g.lug).filter(([i])=>i!=sel).map(e=>e[1]);
+  const r=st=='center'?analyse(buf,sr,100,600):st=='check'?analyse(buf,sr,100,600,W(),.3)
+    :st=='lugs'?analyse(buf,sr,Math.max(150,g.c*1.2),Math.min(1000,g.c*2.4),o.length?med(o):null,.2):analyse(buf,sr,g.aim*.7,g.aim*1.6,g.aim,.08);
+  const f=r.f??(st=='tune'?null:r.far);live=msg=null;
+  if(!f){msg=r.far?[`狙いよりかなり${r.far<g.aim?'低い':'高い'}音です`,`約${r.far.toFixed(0)}Hz（狙い ${g.aim.toFixed(0)}Hz）。${r.far<g.aim?'締めて':'緩めて'}から、ボルト${sel+1}の近くを叩いてください`]:['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
+  if(hits.length&&!near(f,med(hits),.03))hits=[];
+  if(!hits.length)keep();
+  hits=[...hits.slice(-2),f];const v=med(hits),full=hits.length==3;
+  if(st=='center'||st=='check'){live=v;if(full){g.c=v;later(()=>st=='center'?(g.lug={},go('lugs')):checked())}}
+  else{g.lug[sel]=v;g.note=null;
+    if(full&&st=='lugs')later(()=>order(S.n).every(i=>g.lug[i]!=null)?measured():go('lugs'));
+    if(full&&st=='tune'&&state(v)=='ok')later(toTune)}
+  save();draw();
+}
 
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let l=2;l<=n;l<<=1){const h=l>>1,A=-2*Math.PI/l;for(let k=0;k<h;k++){const c=Math.cos(A*k),s=Math.sin(A*k);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
@@ -145,6 +209,7 @@ function analyse(buf,sr,lo,hi,tgt,min){
   const near=best(tgt*.75,tgt*1.3);return near&&near.q>all.q*min?{f:near.f}:{far:all.f};
 }
 function got(buf,sr){
+  if(G())return gotGuide(buf,sr);
   const lug=S.mode=='lug',d=D(),r=analyse(buf,sr,lug?150:100,lug?800:600,lug&&sel==R()?null:T(),lug?.08:.3);
   msg=null;live=null;done=false;
   if(!r.f){msg=r.far?[r.far<T()?(lug?'基準':'目標')+'よりかなり低い音です':(lug?'基準':'目標')+'よりかなり高い音です',`約${r.far.toFixed(0)}Hz（${lug?'基準':'目標'} ${T().toFixed(0)}Hz）。${r.far<T()?'締めて':'緩めて'}から、${lug?'ボルトの近く':'中央'}を叩いてください`]:['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
@@ -196,16 +261,24 @@ let actx,src;$('demo').onclick=()=>{const f=T();if(!f)return;let c=ctx;
   try{src?.stop()}catch(e){}
   const b=synth(c.sampleRate,f),u=c.createBuffer(1,b.length,c.sampleRate);u.getChannelData(0).set(b);src=c.createBufferSource();src.buffer=u;src.connect(c.destination);src.start()};
 
-for(const k of['n','head','mode'])$(k).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[k]=k=='n'?+v:v;save();pick(k=='mode'?sel:0)};
-$('drum').onclick=e=>{const g=e.target.closest('.lug');if(g&&S.mode=='lug')pick(+g.dataset.i)};
+for(const k of['n','head','mode'])$(k).onclick=e=>{const v=e.target.dataset.v;if(!v)return;done=false;S[k]=k=='n'?+v:v;save();pick(G()?gsel():k=='mode'?sel:0)};
+$('gbtn').onclick=()=>{keep();const g=GD();g.stale=!order(S.n).every(i=>state(g.lug[i])=='ok')||!!g.note?.[3];g.note=null;go('check')};
+$('drum').onclick=e=>{const g=e.target.closest('.lug');if(g&&L()){if(G())GD().note=null;pick(+g.dataset.i)}};
 $('drum').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();$('drum').onclick(e)}};
 $('useref').onclick=()=>{keep();D().ref=sel;save();msg=live=null;draw()};
-$('pre').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.pre=v;save();hits=[];live=msg=null;done=false;draw()}};
+$('pre').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!=S.pre){S.pre=v;if(G()){const g=GD();if(g.ratio){g.aim=W()*g.ratio;g.note=null;if(/check|done/.test(g.step))g.step='tune'}save();return pick(gsel())}save();hits=[];live=msg=null;done=false;draw()}};
 $('auto').checked=S.auto;$('auto').onchange=e=>{S.auto=e.target.checked;save()};
 $('sens').value=S.sens;$('sens').oninput=e=>{S.sens=+e.target.value;save()};
-$('clear').onclick=()=>{keep();const d=D();if(S.mode=='lug'){d.lug={};d.ref=null}else d.whole=null;save();pick(0)};
-$('undo').onclick=()=>{if(prev){S.d=JSON.parse(prev);prev=null;$('undo').disabled=true;save();pick(sel)}};
-draw();
+$('clear').onclick=()=>{keep();const d=D();if(G())d.g=null;else if(S.mode=='lug'){d.lug={};d.ref=null}else d.whole=null;save();pick(0)};
+$('undo').onclick=()=>{if(prev){S.d=JSON.parse(prev);prev=null;$('undo').disabled=true;save();pick(G()?gsel():sel)}};
+pick(G()?gsel():0);
+// 開いたときと戻ってきたときに更新を確かめ、新しい版が入ったら読み直す（測定中は止めるまで待つ）
+if('serviceWorker'in navigator){
+  const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
+  const swap=()=>{if(fresh&&!on)location.reload()};
+  sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
+  $('mic').addEventListener('click',()=>setTimeout(swap));
+  addEventListener('load',()=>sw.register('sw.js',{updateViaCache:'none'}).then(reg=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})).catch(()=>{}));
 }
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script></body></html>

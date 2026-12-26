@@ -1,7 +1,8 @@
-// キャッシュをすぐ返し、裏で更新する（更新は次に開いたときに反映）。
+// キャッシュをすぐ返し、裏で更新する。
+// 公開のたびに CACHE の番号を上げる。番号が変わると、開いているアプリも新しい版に読み直される。
 // github.io は organization 内のサイトで同じオリジンを共有するため、自分のキャッシュだけを消す。
 const PREFIX = 'snare-tuner-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
