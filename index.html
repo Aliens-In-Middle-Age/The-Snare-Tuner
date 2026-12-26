@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>The Snare Tuner</title>
+<meta name="description" content="マイクで音を聞き取るスネアドラム用チューナー。8本／10本ボルト、打面と裏面に対応。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16171b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snare Tuner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+/* 配色は The Coupe（AIMA）と共通 */
+:root{color-scheme:dark;--bg:#16171b;--deep:#1d1f24;--btn:#25272e;--inset:#101115;--line:#31343c;--ink:#e9e6dd;--soft:#a9a69d;--sel:#f0a93b;--dark:#191307}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+main,.in{max-width:560px;margin:auto;padding:14px 16px}
+h1{display:flex;align-items:center;gap:10px;font-size:27px;line-height:1.1;margin:2px 0 14px;letter-spacing:-.01em}h1 b{color:var(--sel)}h1 small{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:var(--soft);margin-top:4px}
+h1 svg{width:50px;height:50px;flex:none}.eye{fill:var(--sel);transform-box:fill-box;transform-origin:center;animation:blink 6.5s infinite}@keyframes blink{0%,97%,99.5%,100%{scale:1 1}98%,99%{scale:1 .12}}h2{font-size:20px;margin:0 0 8px}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:0}
+button{background:var(--btn);box-shadow:inset 0 0 0 1px var(--line);padding:0 14px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1><svg viewBox="2 1.5 20 21" aria-hidden="true"><path d="M12 3C6.8 3 3.8 6.6 3.8 10.9 3.8 15.1 7.4 18.7 12 21 16.6 18.7 20.2 15.1 20.2 10.9 20.2 6.6 17.2 3 12 3Z" fill="none" stroke="#8d8b84" stroke-width="1.3"/><g transform="rotate(29 8.5 10.8)"><ellipse class="eye" cx="8.5" cy="10.8" rx="2.3" ry="1.15"/></g><g transform="rotate(-29 15.5 10.8)"><ellipse class="eye" cx="15.5" cy="10.8" rx="2.3" ry="1.15"/></g></svg><span>The <b>Snare Tuner</b><small>Aliens In Middle Age</small></span></h1>
+<style>
+.segs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px}.seg button{flex:1;padding:0 4px;background:none;box-shadow:none;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--dark)}
+#mode,#pre,#fix,#refset{grid-column:1/-1}
+#pre button{min-height:58px;font-size:15px;line-height:1.15;padding:0 2px}#pre small{display:block;font-size:13px;font-weight:500;margin-top:3px;white-space:nowrap}
+#fix{background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px;min-height:58px;display:flex;align-items:center;justify-content:center}
+#refset button{width:100%;min-height:58px}
+[hidden]{display:none!important}
+</style>
+<div class="segs">
+<div class="seg" id="n" role="group" aria-label="ボルト数"><button data-v="8">8本</button><button data-v="10">10本</button></div>
+<div class="seg" id="head" role="group" aria-label="ヘッド"><button data-v="top">打面</button><button data-v="bot">裏面</button></div>
+<div class="seg" id="mode" role="group" aria-label="測り方"><button data-v="lug">ボルトごと</button><button data-v="whole">全体の音程</button></div>
+<div class="seg" id="pre" role="group" aria-label="打面の高さ"><button data-v="low">Low<small>247Hz B3</small></button><button data-v="med">Medium<small>262Hz C4</small></button><button data-v="mh">Medium High<small>293Hz D4</small></button><button data-v="high">High<small>330Hz E4</small></button></div>
+<div id="fix">裏面の目標　<b>400Hz（G4）</b>　固定</div>
+<div id="refset"><button id="useref">選んでいるボルトを基準にする</button></div>
+</div>
+<style>
+#drum{display:block;width:100%;max-width:440px;margin:10px auto 0;touch-action:manipulation}
+#drum text{text-anchor:middle;font-family:-apple-system,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700}
+.lug{cursor:pointer;outline:none}.lug:focus-visible circle{stroke:var(--sel);stroke-width:5}
+#say{text-align:center;min-height:58px;margin:4px 0 8px}#say b{display:block;font-size:24px;line-height:1.3}
+#meter{height:8px;background:var(--inset);border-radius:4px;overflow:hidden;margin:0 0 10px}#meter i{display:block;height:100%;width:100%;background:var(--sel);transform:scaleX(0);transform-origin:left}
+#mic{width:100%;min-height:56px;font-size:18px;background:var(--sel);color:var(--dark)}#mic.on{background:var(--inset);color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:4px 6px;line-height:1.25}#demo small{display:block;font-size:13px;font-weight:500}
+</style>
+<svg id="drum" viewBox="0 0 400 400" role="group" aria-label="上から見たスネア"></svg>
+<div id="say" role="status" aria-live="polite"></div>
+<div id="meter" aria-hidden="true"><i></i></div>
+<button id="mic">マイクを使って始める</button>
+<div class="row"><button id="demo">お手本の音<small></small></button><button id="undo" disabled>元に戻す</button><button id="clear">全部消す</button></div>
+</main>
+<style>
+.set{background:var(--deep);border-block:1px solid var(--line)}#say b.ok{color:#63c97a}#say b.low{color:#74aee8}#say b.high{color:#e07f7b}
+label.l{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px}label.l input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--sel)}
+input[type=range]{flex:1;accent-color:var(--sel)}
+.note{color:var(--soft);font-size:15px;margin:6px 0}
+ol,ul{padding-left:1.3em;margin:0}li{margin:6px 0}
+</style>
+<section class="set"><div class="in">
+<label class="l" id="lugset"><input type="checkbox" id="auto">3打そろったら次のボルトへ進む</label>
+<label class="l" for="sens">感度<input type="range" id="sens" min="0" max="100"></label>
+</div></section>
+<section><div class="in">
+<h2>測り方</h2>
+<ol>
+<li>スナッピーを外し、反対側のヘッドをタオルやクッションでふさぎます。</li>
+<li>「ボルトごと」で高さをそろえます。選んだボルトの内側3cmほどを軽く叩きます。中央に指をそっと触れておくと、ボルトの音がはっきり出ます。</li>
+<li>「全体の音程」で高さを合わせます。指を離して中央を叩き、全部のボルトを同じ量だけ回します。</li>
+<li>青は締める、赤は緩める。差が1%以内なら緑です。仕上げにもう一度ボルトごとの差を確かめます。</li>
+</ol>
+<p class="note">裏面は、裏返して見た向きで時計回りに数えます。録音や送信はせず、測った数値だけをこのブラウザに保存します。</p>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='snare-v1',TOL=.01;
+const blank=()=>({lug:{},ref:null,whole:null});
+let S={n:8,head:'top',mode:'whole',pre:'med',auto:true,sens:60,d:{}};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+let sel=0,hits=[],live=null,msg=null,prev=null,done=false;
+const PRE={low:247,med:262,mh:293,high:330},W=()=>S.head=='bot'?400:PRE[S.pre]||262,
+R=()=>{const l=D().lug,k=D().ref??Object.keys(l)[0];return k!=null&&l[k]!=null?+k:null},T=()=>S.mode=='whole'?W():R()==null?null:D().lug[R()];
+const D=()=>S.d[S.n+S.head]??=blank();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const keep=()=>{prev=JSON.stringify(S.d);$('undo').disabled=false};
+const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+const order=n=>(n==8?[0,2,1,3]:[0,2,4,1,3]).flatMap(i=>[i,i+n/2]);
+const note=f=>{const m=69+12*Math.log2(f/440),r=Math.round(m),c=Math.round((m-r)*100);return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][(r%12+12)%12]+(Math.floor(r/12)-1)+' '+(c<0?'−':'+')+Math.abs(c)+'¢'};
+const state=v=>{const t=T();if(v==null||!t)return'none';const r=v/t-1;return Math.abs(r)<=TOL?'ok':r<0?'low':'high'};
+const P=(r,a)=>[200+r*Math.cos(a),200+r*Math.sin(a)].map(x=>x.toFixed(1)).join();
+
+function draw(){
+  const n=S.n,d=D(),lug=S.mode=='lug',st=2*Math.PI/n;let h='<circle cx="200" cy="206" r="164" fill="#0b0c0f"/><circle cx="200" cy="200" r="163" fill="#8d8b84"/><circle cx="200" cy="200" r="155" fill="#474a51"/><circle cx="200" cy="200" r="149" fill="#101115"/>';
+  const col={ok:'#63c97a',none:'#3a3d46',low:'#5f9fe0',high:'#d9706c'};
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*st,s=state(lug?d.lug[i]:live??d.whole),c=col[s];
+    const tri=[[P(82,a-st/2),P(143,a-st/2),P(143,a)],[P(82,a-st/2),P(143,a),P(82,a+st/2)],[P(82,a+st/2),P(143,a),P(143,a+st/2)]];
+    tri.forEach((t,k)=>{const p=t.join(' ');h+=`<polygon points="${p}" fill="${c}" stroke="${c}"/><polygon points="${p}" fill="#101115" opacity="${[.02,.13,.25][(k+i)%3]}"/>`});
+  }
+  h+=`<polygon points="${[...Array(n)].map((_,i)=>P(82,-Math.PI/2+(i+.5)*st)).join(' ')}" fill="#101115" stroke="#31343c" stroke-width="2"/>`;
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*st,v=d.lug[i],s=state(v),on=lug&&i==sel,[x,y]=P(176,a).split(','),[u,w]=P(112,a).split(',');
+    if(lug&&v!=null){const q=v-T(),t=i==R()?'基準':Math.abs(q)<.5?'0':(q>0?'+':'−')+Math.abs(q).toFixed(0);h+=`<text x="${u}" y="${+w+8}" font-size="23" fill="#101115">${t}</text>`}
+    h+=`<g class="lug" data-i="${i}" ${lug?'tabindex="0" role="button"':''} aria-label="ボルト${i+1}${v!=null?' '+v.toFixed(1)+'Hz':''}" ${on?'aria-pressed="true"':''} opacity="${lug?1:.45}"><circle cx="${x}" cy="${y}" r="28" fill="transparent"/><circle cx="${x}" cy="${y}" r="20" fill="${on?'#f0a93b':'#1d1f24'}" stroke="${on?'#f0a93b':'#8d8b84'}" stroke-width="3"/><text x="${x}" y="${+y+8}" font-size="24" fill="${on?'#191307':'#e9e6dd'}">${i+1}</text></g>`;
+  }
+  const v=live??(lug?d.lug[sel]:d.whole),cs=v==null||msg?'':state(v);
+  h+=`<text x="200" y="${v?207:212}" font-size="${v?47:34}" fill="${cs=='ok'?'#63c97a':'#e9e6dd'}">${v?v.toFixed(1):'– – –'}</text><text x="200" y="232" font-size="20" fill="#a9a69d">${v?'Hz  '+note(v):'Hz'}</text><text x="200" y="158" font-size="18" fill="#a9a69d">${lug?'ボルト '+(sel+1):'全体'}</text>`;
+  const f=document.activeElement?.dataset?.i;$('drum').innerHTML=h;if(f!=null)$('drum').querySelector(`.lug[data-i="${f}"]`)?.focus();
+  let a,b='';
+  if(msg)[a,b]=msg;
+  else if(done){a='ボルトがそろいました';b='次は「全体の音程」で中央の高さを合わせます'}
+  else{const q=state(v),t=T(),c=hits.length?`・${Math.min(hits.length,3)}/3打`:'',w=k=>S.d[S.n+k]?.whole;
+    if(v==null){a=lug?`ボルト${sel+1}の近くを叩いてください`:'中央を叩いてください';b=!lug?`目標 ${t}Hz`:t?`基準 ${t.toFixed(1)}Hz（ボルト${R()+1}）`:'最初に測ったボルトが基準になります'}
+    else if(lug&&sel==R()){a='基準のボルトです';b='ほかのボルトをこの高さにそろえます'+c}
+    else{a={ok:'ちょうどいい',low:'締める',high:'緩める'}[q];b=`${lug?'基準':'目標'} ${lug?t.toFixed(1):t}Hz との差 ${v<t?'−':'+'}${Math.abs(v-t).toFixed(1)}Hz`+c;
+      if(!lug)b+=q!='ok'?'<br>全部のボルトを同じ量だけ、少しずつ回します':w('top')&&w('bot')?`<br>裏面は打面の${(w('bot')/w('top')).toFixed(2)}倍`:''}}
+  $('say').innerHTML=`<b class="${msg||done||(lug&&sel==R())?'':cs}">${a}</b>${b}`;
+  for(const k of['n','head','mode','pre'])for(const e of $(k).children)e.setAttribute('aria-pressed',e.dataset.v==S[k]);
+  $('lugset').hidden=!lug;$('pre').hidden=lug||S.head!='top';$('fix').hidden=lug||S.head!='bot';$('refset').hidden=!lug;$('demo').disabled=!T();$('demo').lastChild.textContent=T()?T().toFixed(lug?1:0)+'Hz':'基準を測ると鳴ります';$('useref').disabled=d.lug[sel]==null||sel==R();
+}
+function pick(i){sel=i;hits=[];live=msg=null;done=false;draw()}
+
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let l=2;l<=n;l<<=1){const h=l>>1,A=-2*Math.PI/l;for(let k=0;k<h;k++){const c=Math.cos(A*k),s=Math.sin(A*k);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
+// buf: 打音を含む波形。アタック後20msを捨て、最大280msの余韻から最も強いピークを探す
+function analyse(buf,sr,lo,hi,tgt,min){
+  let p=0,m=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]);if(v>m){m=v;p=i}}
+  const s=p+Math.round(.02*sr),L=Math.min(Math.round(.28*sr),buf.length-s);if(L<.1*sr)return{};
+  const N=32768,re=new Float64Array(N),im=new Float64Array(N),up=.012*sr;let mean=0;for(let i=0;i<L;i++)mean+=buf[s+i]/L;
+  for(let i=0;i<L;i++)re[i]=(buf[s+i]-mean)*(i<up?.5-.5*Math.cos(Math.PI*i/up):.5+.5*Math.cos(Math.PI*(i-up)/(L-up)));
+  fft(re,im);const M=k=>Math.hypot(re[k],im[k]),hz=sr/N;
+  const best=(a,b)=>{let q=0,k=0;for(let i=Math.ceil(a/hz);i<=b/hz;i++){const v=M(i);if(v>q&&v>=M(i-1)&&v>=M(i+1)){q=v;k=i}}if(!k)return null;const x=Math.log(M(k-1)),y=Math.log(M(k)),z=Math.log(M(k+1)),w=x-2*y+z;return{q,f:(k+(w?.5*(x-z)/w:0))*hz}};
+  const all=best(lo,hi);if(!all)return{};
+  const fl=[];for(let i=Math.ceil(lo/hz);i<hi/hz;i+=3)fl.push(M(i));if(all.q<5*med(fl))return{};
+  if(!tgt)return{f:all.f};
+  const near=best(tgt*.75,tgt*1.3);return near&&near.q>all.q*min?{f:near.f}:{far:all.f};
+}
+function got(buf,sr){
+  const lug=S.mode=='lug',d=D(),r=analyse(buf,sr,lug?150:100,lug?800:600,lug&&sel==R()?null:T(),lug?.08:.3);
+  msg=null;live=null;done=false;
+  if(!r.f){msg=r.far?[r.far<T()?(lug?'基準':'目標')+'よりかなり低い音です':(lug?'基準':'目標')+'よりかなり高い音です',`約${r.far.toFixed(0)}Hz（${lug?'基準':'目標'} ${T().toFixed(0)}Hz）。${r.far<T()?'締めて':'緩めて'}から、${lug?'ボルトの近く':'中央'}を叩いてください`]:['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
+  if(hits.length&&Math.abs(r.f/med(hits)-1)>.03)hits=[];
+  hits=[...hits.slice(-2),r.f];const v=med(hits);
+  if(!lug){if(hits.length==1)keep();d.whole=v;save();return draw()}
+  if(hits.length==1){keep();fresh=d.lug[sel]==null}
+  d.ref=R()??sel;d.lug[sel]=v;save();
+  if(S.auto&&hits.length==3&&(fresh||state(v)=='ok')){
+    const o=order(S.n),at=o.indexOf(sel),nx=[...o.slice(at+1),...o.slice(0,at)].find(i=>state(d.lug[i])!='ok');
+    draw();const was=sel;setTimeout(()=>{if(sel!=was||S.mode!='lug')return;if(nx==null){hits=[];done=true;draw()}else pick(nx)},900);return}
+  draw();
+}
+let fresh=false;
+
+let ctx,an,stream,on=false,raf,busy=0,floor=.002,lock;
+const lvl=$('meter').firstChild;
+function loop(){
+  if(!on)return;raf=requestAnimationFrame(loop);an.getFloatTimeDomainData(big);const e=big.length;let s=0;for(let i=e-1024;i<e;i++)s+=big[i]*big[i];
+  const r=Math.sqrt(s/1024),t=ctx.currentTime,th=Math.max(.0015*Math.pow(60,1-S.sens/100),floor*4);
+  lvl.style.transform=`scaleX(${Math.min(1,Math.max(0,1+Math.log10(r+1e-6)/3.2))})`;
+  if(t<busy)return;
+  if(r>th){busy=t+.55;setTimeout(()=>{if(!on)return;an.getFloatTimeDomainData(big);got(big.slice(-Math.round(.42*ctx.sampleRate)),ctx.sampleRate)},340)}
+  else floor+=(r-floor)*.03;
+}
+const big=new Float32Array(32768);
+function stop(m){on=false;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;lock?.release?.().catch(()=>{});lvl.style.transform='scaleX(0)';$('mic').className='';$('mic').textContent='マイクを使って始める';if(m)msg=m;draw()}
+$('mic').onclick=async()=>{
+  if(on)return stop();
+  if(!navigator.mediaDevices?.getUserMedia){msg=['このブラウザではマイクを使えません','SafariでこのページをHTTPSで開いてください'];return draw()}
+  $('mic').disabled=true;
+  try{
+    try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+    ctx=new(window.AudioContext||webkitAudioContext)();const wake=ctx.resume();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await wake;
+    an=ctx.createAnalyser();an.fftSize=32768;const g=ctx.createGain();g.gain.value=0;ctx.createMediaStreamSource(stream).connect(an);an.connect(g);g.connect(ctx.destination);
+    stream.getTracks()[0].onended=()=>on&&stop(['マイクが止まりました','もう一度始めてください']);
+    ctx.onstatechange=()=>{if(on&&ctx?.state!='running')stop(['マイクが止まりました','もう一度始めてください'])};
+    on=true;busy=ctx.currentTime+.7;floor=.002;hits=[];msg=null;$('mic').className='on';$('mic').textContent='聞いています（押すと停止）';
+    navigator.wakeLock?.request('screen').then(l=>on?lock=l:l.release()).catch(()=>{});draw();loop();
+  }catch(e){stop(e.name=='NotFoundError'?['マイクが見つかりません','']:['マイクを使えませんでした','ブラウザの設定でこのサイトのマイクを許可してから、もう一度押してください'])}
+  $('mic').disabled=false;
+};
+// 目標（ボルトごとでは基準）の高さちょうどの、余韻が長めの太鼓の音
+function synth(sr,f){const b=new Float32Array(sr*1.6|0);for(let i=0;i<b.length;i++){const t=i/sr;b[i]=.6*Math.min(1,t/.003)*Math.min(1,(1.6-t)/.05)*(Math.sin(2*Math.PI*f*t)*Math.exp(-2.6*t)+.25*Math.sin(2*Math.PI*f*1.6*t)*Math.exp(-9*t)+.12*Math.sin(2*Math.PI*f*2.15*t)*Math.exp(-14*t))}return b}
+let actx,src;$('demo').onclick=()=>{const f=T();if(!f)return;let c=ctx;
+  if(!on){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}c=actx??=new(window.AudioContext||webkitAudioContext)();c.resume()}
+  else busy=c.currentTime+1.9; // お手本の音を打音として拾わない
+  try{src?.stop()}catch(e){}
+  const b=synth(c.sampleRate,f),u=c.createBuffer(1,b.length,c.sampleRate);u.getChannelData(0).set(b);src=c.createBufferSource();src.buffer=u;src.connect(c.destination);src.start()};
+
+for(const k of['n','head','mode'])$(k).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[k]=k=='n'?+v:v;save();pick(k=='mode'?sel:0)};
+$('drum').onclick=e=>{const g=e.target.closest('.lug');if(g&&S.mode=='lug')pick(+g.dataset.i)};
+$('drum').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();$('drum').onclick(e)}};
+$('useref').onclick=()=>{keep();D().ref=sel;save();msg=live=null;draw()};
+$('pre').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.pre=v;save();hits=[];live=msg=null;done=false;draw()}};
+$('auto').checked=S.auto;$('auto').onchange=e=>{S.auto=e.target.checked;save()};
+$('sens').value=S.sens;$('sens').oninput=e=>{S.sens=+e.target.value;save()};
+$('clear').onclick=()=>{keep();const d=D();if(S.mode=='lug'){d.lug={};d.ref=null}else d.whole=null;save();pick(0)};
+$('undo').onclick=()=>{if(prev){S.d=JSON.parse(prev);prev=null;$('undo').disabled=true;save();pick(sel)}};
+draw();
+}
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
