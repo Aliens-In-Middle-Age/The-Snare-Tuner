@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "The Snare Tuner",
-  "short_name": "Snare Tuner",
+  "short_name": "The Snare Tuner",
   "description": "マイクで音を聞き取るスネアドラム用チューナー",
   "lang": "ja",
   "start_url": "./",
