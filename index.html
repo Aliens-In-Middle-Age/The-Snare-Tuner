@@ -48,7 +48,7 @@ button:disabled{opacity:.45}
 <style>
 #drum{display:block;width:100%;max-width:440px;margin:10px auto 0;touch-action:manipulation}
 #drum text{text-anchor:middle;font-family:-apple-system,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700}
-#ana{margin-top:14px}#fund{margin:0;display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}#fund b{font-size:52px;line-height:1.1;letter-spacing:-.02em}#fund span{color:var(--soft);font-size:16px}
+#ana{margin-top:14px}#fund{margin:0;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}#fund b{white-space:nowrap;font-size:46px;line-height:1.1;letter-spacing:-.02em}#fund span{color:var(--soft);font-size:15px;line-height:1.35;white-space:nowrap}
 #spec{display:block;width:100%;height:300px;margin-top:10px;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px}
 .lug{cursor:pointer;outline:none}.lug:focus-visible circle{stroke:var(--sel);stroke-width:5}
 #say{text-align:center;min-height:58px;margin:4px 0 8px}#say b{display:block;text-wrap:balance;font-size:24px;line-height:1.3}
@@ -233,7 +233,7 @@ const F0=60,F1=3000,DB=60;
 function drawAna(){
   const f=AN().f;$('steps').hidden=$('gbtn').hidden=$('pre').hidden=$('fix').hidden=true;$('clear').textContent='消す';
   for(const e of $('mode').children)e.setAttribute('aria-pressed',e.dataset.v==S.mode);
-  $('fund').innerHTML=f?`<b>${f.toFixed(1)} Hz</b><span>基音　${note(f)}</span>`:'<b>– – –</b><span>基音</span>';
+  $('fund').innerHTML=f?`<b>${f.toFixed(1)} Hz</b><span>基音<br>${note(f)}</span>`:'<b>– – –</b><span>基音</span>';
   $('say').innerHTML=msg?`<b>${msg[0]}</b>${msg[1]}`:`<b>${f?'':'叩いてください'}</b>${shot?'アンバーは最後に叩いた音、灰色はいまの音':'基音と周波数の分布を表示します'}`;
   drawSpec();
 }
