@@ -38,16 +38,18 @@ button:disabled{opacity:.45}
 [hidden]{display:none!important}
 </style>
 <div class="segs">
+<div class="seg" id="mode" role="group" aria-label="測り方"><button data-v="guide">チューニング</button><button data-v="whole">アナライザ</button></div>
 <div class="seg" id="n" role="group" aria-label="ボルト数"><button data-v="8">8本</button><button data-v="10">10本</button></div>
 <div class="seg" id="head" role="group" aria-label="ヘッド"><button data-v="top">打面</button><button data-v="bot">裏面</button></div>
-<div class="seg" id="mode" role="group" aria-label="測り方"><button data-v="guide">チューニング</button><button data-v="whole">中央だけ測る</button></div>
 <div class="seg" id="pre" role="group" aria-label="打面のボルト側の目標"><button data-v="low">Low<small>247Hz B3</small></button><button data-v="med">Medium<small>262Hz C4</small></button><button data-v="mh">Medium High<small>293Hz D4</small></button><button data-v="high">High<small>330Hz E4</small></button></div>
 <div id="fix">裏面のボルト側　<b>400Hz（G4）</b>　固定</div>
-<ol id="steps"><li>中央</li><li>1周測る</li><li>合わせる</li><li>確認</li></ol>
+<ol id="steps"><li>1周測る</li><li>合わせる</li><li>確認</li><li>中央</li></ol>
 </div>
 <style>
 #drum{display:block;width:100%;max-width:440px;margin:10px auto 0;touch-action:manipulation}
 #drum text{text-anchor:middle;font-family:-apple-system,"Helvetica Neue","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700}
+#ana{margin-top:14px}#fund{margin:0;display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}#fund b{font-size:52px;line-height:1.1;letter-spacing:-.02em}#fund span{color:var(--soft);font-size:16px}
+#spec{display:block;width:100%;height:300px;margin-top:10px;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);border-radius:8px}
 .lug{cursor:pointer;outline:none}.lug:focus-visible circle{stroke:var(--sel);stroke-width:5}
 #say{text-align:center;min-height:58px;margin:4px 0 8px}#say b{display:block;text-wrap:balance;font-size:24px;line-height:1.3}
 #meter{height:8px;background:var(--inset);border-radius:4px;overflow:hidden;margin:0 0 10px}#meter i{display:block;height:100%;width:100%;background:var(--sel);transform:scaleX(0);transform-origin:left}
@@ -55,9 +57,10 @@ button:disabled{opacity:.45}
 #mic{width:100%;min-height:56px;font-size:18px;background:var(--sel);color:var(--dark)}#mic.on{background:var(--inset);color:var(--sel);box-shadow:inset 0 0 0 2px var(--sel)}
 .row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;padding:4px 6px;line-height:1.25}#demo small{display:block;font-size:13px;font-weight:500}
 </style>
+<div id="ana" hidden><p id="fund"><b>– – –</b><span>基音</span></p><canvas id="spec" role="img" aria-label="周波数アナライザ"></canvas></div>
 <svg id="drum" viewBox="0 0 400 400" role="group" aria-label="上から見たスネア"></svg>
 <div id="say" role="status" aria-live="polite"></div>
-<button id="gbtn" hidden>中央から測り直す</button>
+<button id="gbtn" hidden>1周測り直す</button>
 <div id="meter" aria-hidden="true"><i></i></div>
 <button id="mic">マイクを使って始める</button>
 <div class="row"><button id="demo">お手本の音<small></small></button><button id="undo" disabled>元に戻す</button><button id="clear">全部消す</button></div>
@@ -76,10 +79,11 @@ ol,ul{padding-left:1.3em;margin:0}li{margin:6px 0}
 <h2>測り方</h2>
 <ol>
 <li>スナッピーを外し、反対側のヘッドをタオルやクッションでふさぎます。</li>
-<li>目標を選び、指を離して中央を3回叩きます。中央の音をボルトの音と取り違えないための測定で、中央に目標はありません。</li>
-<li>全部のボルトを1周測ります。ボルトから1インチ（約2.5cm）内側を軽く叩きます。中央に指をそっと触れておくと、ボルトの音がはっきり出ます。</li>
+<li>目標を選び、全部のボルトを1周測ります。ボルトから1インチ（約2.5cm）内側を軽く叩きます。中央に指をそっと触れておくと、ボルトの音がはっきり出ます。</li>
 <li>各ボルトを目標に合わせます。青は締める、赤は緩める。差が1%以内なら緑です。全体が大きくずれているときは、先に全部を同じだけ回します。</li>
-<li>1本回すとほかのボルトも変わるので、最後にもう1周測って確かめます。</li>
+<li>1本回すとほかのボルトも変わるので、もう1周測って確かめます。</li>
+<li>最後に指を離して中央を叩くと、中央が何Hzになったかを表示します。中央に目標はありません。</li>
+<li>「アナライザ」は、叩いた音の基音と周波数の分布を表示します。どこを叩いても使えます。</li>
 </ol>
 <p class="note">裏面は、裏返して見た向きで時計回りに数えます。録音や送信はせず、測った数値だけをこのブラウザに保存します。</p>
 </div></section>
@@ -88,15 +92,15 @@ ol,ul{padding-left:1.3em;margin:0}li{margin:6px 0}
 const $=i=>document.getElementById(i),KEY='snare-v1',TOL=.01;
 const blank=()=>({whole:null});
 let S={n:8,head:'top',mode:'guide',pre:'med',sens:60,d:{}};
-try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(!S.g2){S.mode='guide';S.g2=1;for(const k in S.d)delete S.d[k].g}}catch(e){}
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(!S.g2){S.mode='guide';S.g2=1;for(const k in S.d)delete S.d[k].g}
+if(!S.g3){S.g3=1;for(const k in S.d){const g=S.d[k]?.g;if(g){if(g.step=='center')delete S.d[k].g;else{g.c=null;if(g.step=='done')g.step='center'}}}}}catch(e){}
 let sel=0,hits=[],live=null,msg=null,prev=null;
 const PRE={low:247,med:262,mh:293,high:330},W=()=>S.head=='bot'?400:PRE[S.pre]||262,
-G=()=>S.mode=='guide',L=()=>G()&&GD().step!='center',T=()=>L()?W():null;
+G=()=>S.mode=='guide',L=()=>G(),T=()=>G()&&GD().step!='lugs'?W():null,AN=()=>S.d.an??={f:null};
 const D=()=>S.d[S.n+S.head]??=blank();
 // 目標はボルトから1インチ内側の音。中央の音には目標がない。
-// center（中央を測る）→ lugs（1周測る）→ tune（目標に合わせる）→ check（もう1周測る）→ done
-// ratio = 1周目のボルトの平均 ÷ 中央。いまの中央の高さを見積もり、中央の音をボルトの音と取り違えないために使う
-const GD=()=>D().g??={step:'center',c:null,lug:{},ratio:null,note:null};
+// lugs（1周測る）→ tune（目標に合わせる）→ check（もう1周測る）→ center（結果として中央を測る）→ done
+const GD=()=>D().g??={step:'lugs',c:null,lug:{},pk:{},ref:null,c0:null,note:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const keep=()=>{prev=JSON.stringify(S.d);$('undo').disabled=false};
 const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
@@ -106,7 +110,8 @@ const state=v=>{const t=T();if(v==null||!t)return'none';const r=v/t-1;return Mat
 const P=(r,a)=>[200+r*Math.cos(a),200+r*Math.sin(a)].map(x=>x.toFixed(1)).join();
 
 function draw(){
-  const n=S.n,d=D(),lug=L(),gd=G()?GD():null,m=gd?.lug||{},st=2*Math.PI/n;let h='<circle cx="200" cy="206" r="164" fill="#0b0c0f"/><circle cx="200" cy="200" r="163" fill="#8d8b84"/><circle cx="200" cy="200" r="155" fill="#474a51"/><circle cx="200" cy="200" r="149" fill="#101115"/>';
+  const an_=!G();$('ana').hidden=!an_;$('drum').toggleAttribute('hidden',an_);$('n').hidden=$('head').hidden=an_;$('demo').hidden=$('undo').hidden=an_;if(an_)return drawAna();
+  const n=S.n,d=D(),lug=L(),gd=G()?GD():null,m=gd?.lug||{},cen=gd&&/center|done/.test(gd.step),st=2*Math.PI/n;let h='<circle cx="200" cy="206" r="164" fill="#0b0c0f"/><circle cx="200" cy="200" r="163" fill="#8d8b84"/><circle cx="200" cy="200" r="155" fill="#474a51"/><circle cx="200" cy="200" r="149" fill="#101115"/>';
   const col={ok:'#63c97a',none:'#3a3d46',low:'#5f9fe0',high:'#d9706c'};
   for(let i=0;i<n;i++){
     const a=-Math.PI/2+i*st,s=state(lug?m[i]:null),c=col[s];
@@ -115,23 +120,21 @@ function draw(){
   }
   h+=`<polygon points="${[...Array(n)].map((_,i)=>P(82,-Math.PI/2+(i+.5)*st)).join(' ')}" fill="#101115" stroke="#31343c" stroke-width="2"/>`;
   for(let i=0;i<n;i++){
-    const a=-Math.PI/2+i*st,v=m[i],on=lug&&gd.step!='done'&&i==sel,[x,y]=P(176,a).split(','),[u,w]=P(112,a).split(',');
-    if(lug&&v!=null){const q=v-T(),t=Math.abs(q)<.5?'0':(q>0?'+':'−')+Math.abs(q).toFixed(0);h+=`<text x="${u}" y="${+w+8}" font-size="23" fill="#101115">${t}</text>`}
-    h+=`<g class="lug" data-i="${i}" ${lug?'tabindex="0" role="button"':''} aria-label="ボルト${i+1}${v!=null?' '+v.toFixed(1)+'Hz':''}" ${on?'aria-pressed="true"':''} opacity="${lug?1:.45}"><circle cx="${x}" cy="${y}" r="28" fill="transparent"/><circle cx="${x}" cy="${y}" r="20" fill="${on?'#f0a93b':'#1d1f24'}" stroke="${on?'#f0a93b':'#8d8b84'}" stroke-width="3"/><text x="${x}" y="${+y+8}" font-size="24" fill="${on?'#191307':'#e9e6dd'}">${i+1}</text></g>`;
+    const a=-Math.PI/2+i*st,v=m[i],on=lug&&!cen&&i==sel,[x,y]=P(176,a).split(','),[u,w]=P(112,a).split(',');
+    if(lug&&v!=null){const q=v-T(),t=!T()?'✓':Math.abs(q)<.5?'0':(q>0?'+':'−')+Math.abs(q).toFixed(0);h+=`<text x="${u}" y="${+w+8}" font-size="23" fill="${T()?'#101115':'#e9e6dd'}">${t}</text>`}
+    h+=`<g class="lug" data-i="${i}" ${lug?'tabindex="0" role="button"':''} aria-label="ボルト${i+1}${v!=null&&T()?' '+v.toFixed(1)+'Hz':''}" ${on?'aria-pressed="true"':''} opacity="${lug?1:.45}"><circle cx="${x}" cy="${y}" r="28" fill="transparent"/><circle cx="${x}" cy="${y}" r="20" fill="${on?'#f0a93b':'#1d1f24'}" stroke="${on?'#f0a93b':'#8d8b84'}" stroke-width="3"/><text x="${x}" y="${+y+8}" font-size="24" fill="${on?'#191307':'#e9e6dd'}">${i+1}</text></g>`;
   }
-  const v=live??(lug?gd.step=='done'?avg(m):m[sel]:gd?null:d.whole),cs=v==null||msg?'':state(v);
-  h+=`<text x="200" y="${v?207:212}" font-size="${v?47:34}" fill="${cs=='ok'?'#63c97a':'#e9e6dd'}">${v?v.toFixed(1):'– – –'}</text><text x="200" y="232" font-size="20" fill="#a9a69d">${v?'Hz  '+note(v):'Hz'}</text><text x="200" y="158" font-size="18" fill="#a9a69d">${lug?gd.step=='done'?'平均':'ボルト '+(sel+1):'中央'}</text>`;
+  const v=live??(cen?gd.c:gd.step=='lugs'?null:m[sel]),cs=v==null||msg||cen?'':state(v);
+  h+=`<text x="200" y="${v?207:212}" font-size="${v?47:34}" fill="${cs=='ok'?'#63c97a':'#e9e6dd'}">${v?v.toFixed(1):'– – –'}</text><text x="200" y="232" font-size="20" fill="#a9a69d">${v?'Hz  '+note(v):'Hz'}</text><text x="200" y="158" font-size="18" fill="#a9a69d">${lug&&!cen?'ボルト '+(sel+1):'中央'}</text>`;
   const f=document.activeElement?.dataset?.i;$('drum').innerHTML=h;if(f!=null)$('drum').querySelector(`.lug[data-i="${f}"]`)?.focus();
   let a,b='',k=null;
   if(msg)[a,b]=msg;
-  else if(gd)[a,b,k]=say(gd,v);
-  else{const w=k=>S.d[S.n+k]?.whole;a=v==null?'中央を叩いてください':note(v);
-    b=v==null?'中央の音には目標がありません':w('top')&&w('bot')?`裏面は打面の${(w('bot')/w('top')).toFixed(2)}倍`:'中央の音（目標はありません）'}
+  else[a,b,k]=say(gd,v);
   $('say').innerHTML=`<b class="${msg?'':k??cs}">${a}</b>${b}`;
   for(const k of['n','head','mode','pre'])for(const e of $(k).children)e.setAttribute('aria-pressed',e.dataset.v==S[k]);
   $('pre').hidden=!gd||S.head!='top';$('fix').hidden=!gd||S.head!='bot';
   $('steps').hidden=!gd;$('gbtn').hidden=gd?.step!='tune';$('clear').textContent=gd?'最初から':'消す';
-  if(gd){const at=['center','lugs','tune','check','done'].indexOf(gd.step);[...$('steps').children].forEach((e,i)=>{e.className=i<at?'past':'';i==at?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')})}
+  if(gd){const at=['lugs','tune','check','center','done'].indexOf(gd.step);[...$('steps').children].forEach((e,i)=>{e.className=i<at?'past':'';i==at?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')})}
   $('demo').disabled=!gd;$('demo').lastChild.textContent=gd?W()+'Hz':'目標がありません';
 }
 function pick(i){tok++;hold=false;sel=i;hits=[];live=msg=null;draw()}
@@ -142,10 +145,10 @@ const signed=x=>(x<0?'−':'+')+Math.abs(x).toFixed(1)+'Hz',near=(v,t,p)=>Math.a
 // 画面の指示 [見出し, 説明, 色]
 function say(g,v){
   const n=hits.length?`${Math.min(hits.length,3)}/3打`:'',t=W(),k=sel+1,done=Object.keys(g.lug).length;
-  if(g.step=='center')return[n?'そのまま中央を叩いてください':'中央を叩いてください',n||'指を離して叩きます<br>ボルトの音と聞き分けるために測ります',''];
-  if(g.step=='done')return['完成です',`全部のボルトが目標 ${t}Hz にそろいました`,'ok'];
+  if(g.step=='center')return[n?'そのまま中央を叩いてください':'ボルトがそろいました',n||'最後に指を離して中央を叩くと<br>中央が何Hzになったかを表示します',n?'':'ok'];
+  if(g.step=='done')return[`完成です。中央は ${g.c.toFixed(1)}Hz`,`ボルト側は目標の ${t}Hz にそろいました`,'ok'];
   const q=state(v),word={ok:'ちょうどいい',low:'低い',high:'高い'}[q];
-  if(g.step!='tune')return[v==null?`ボルト${k}の近くを叩いてください`:`ボルト${k}：${word}`,`${v==null?'1インチ（約2.5cm）内側':'まだ回さず、そのまま叩いてください'}<br>${n||(g.step=='check'?'確認の1周':'まず1周測ります')+`（済み ${done}/${S.n}本）`}`,v==null?'':q];
+  if(g.step!='tune')return[!n&&v==null?`ボルト${k}の近くを叩いてください`:g.step=='lugs'?'そのまま叩いてください':`ボルト${k}：${word}`,`${!n&&v==null?'1インチ（約2.5cm）内側':'まだ回さず、そのまま叩いてください'}<br>${n||(g.step=='check'?'確認の1周':'まず1周測ります')+`（済み ${done}/${S.n}本）`}`,v==null||g.step=='lugs'?'':q];
   if(g.note)return[g.note[0],g.note[1],g.note[2]];
   return v==null?[`ボルト${k}の近くを叩いてください`,`目標 ${t}Hz`,'']:[{ok:'ちょうどいい',low:'締める',high:'緩める'}[q],`ボルト${k}・目標 ${t}Hz との差 ${signed(v-t)}${n&&'・'+n}`,q];
 }
@@ -155,25 +158,43 @@ const gsel=()=>{const g=GD(),o=order(S.n);return(/lugs|check/.test(g.step)?o.fin
 const go=step=>{GD().step=step;save();pick(gsel())};
 // 全体が12%以上ずれていたら、1本ずつではなく全部を同じだけ回してもらう
 function coarse(){const g=GD(),a=avg(g.lug),t=W(),low=a<t;
-  g.note=near(a,t,.12)?null:[`全部を同じだけ${low?'締める':'緩める'}`,`ボルトの平均 ${a.toFixed(0)}Hz・目標 ${t}Hz<br>少しずつ回したら「中央から測り直す」を押します`,low?'low':'high']}
+  g.note=near(a,t,.12)?null:[`全部を同じだけ${low?'締める':'緩める'}`,`ボルトの平均 ${a.toFixed(0)}Hz・目標 ${t}Hz<br>少しずつ回したら「1周測り直す」を押します`,low?'low':'high']}
 function toTune(){const g=GD();g.step='tune';if(order(S.n).every(i=>state(g.lug[i])=='ok')){g.lug={};g.note=null;return go('check')}go('tune')}
-function measured(){const g=GD(),all=Object.values(g.lug);
-  if(g.step=='check'&&all.every(v=>near(v,W(),.015)))return go('done');
-  if(g.step=='lugs'){g.ratio=avg(g.lug)/g.c;if(all.every(v=>near(v,W(),TOL)))return go('done')}
+// ボルトの近くの音には、中央の音 f0・ボルトの音・その上の倍音が混ざる。f0→ボルトは約1.5倍以上、
+// ボルト→その上は約1.34倍。1本ずつだと張りのばらつきで迷うので、1周分をまとめて「ボルトの音」のおおよその高さを決める
+function lugPitch(rows,c0){
+  if(c0)rows=rows.map(ps=>ps.filter(p=>p.f>c0*1.2)).filter(p=>p.length);
+  if(!rows.length)return null;
+  const a=rows.map(ps=>ps[0].f).sort((x,y)=>x-y),n=a.length;
+  if(c0)return med(a);
+  let gap=0,at=0;for(let i=1;i<n;i++)if(a[i]/a[i-1]>gap){gap=a[i]/a[i-1];at=i}
+  if(gap>1.25)return med(a.slice(at)); // f0 が見える打音と見えない打音が混ざっている
+  const A=med(a),up=rows.map(ps=>ps.find(p=>p.f>A*1.2&&p.f<A*2.05&&p.q>=.25)?.f).filter(Boolean);
+  if(up.length<n*.6)return A;
+  const B=up.reduce((x,y)=>x+y)/up.length;return B/A>1.39?B:A;
+}
+const nearest=(ps,ref)=>ps.filter(p=>p.q>=.12).reduce((x,y)=>Math.abs(Math.log(y.f/ref))<Math.abs(Math.log(x.f/ref))?y:x,ps[0]).f;
+function measured(){const g=GD();
+  if(g.step=='lugs'){g.ref=lugPitch(Object.values(g.pk),g.c0);for(const i in g.pk)g.lug[i]=nearest(g.pk[i],g.ref)}
+  const v=Object.values(g.lug),m=med(v),odd=Object.keys(g.lug).filter(i=>!near(g.lug[i],m,.22)); // 1本だけ大きく違えば拾い違いとみて1回だけ測り直す
+  if(odd.length&&odd.length<=S.n/4&&!g.again){g.again=1;odd.forEach(i=>{delete g.lug[i];delete g.pk[i]});return go(g.step)}
+  g.again=0;g.ref=avg(g.lug);
+  if(v.every(x=>near(x,W(),g.step=='check'?.015:TOL)))return go('center');
   coarse();toTune()}
 function gotGuide(buf,sr){
   const g=GD(),st=g.step;if(hold||st=='done')return;
-  const l=Object.values(g.lug),t=W();let r;
-  if(st=='center')r=analyse(buf,sr,100,700);
-  else if(st=='lugs'){const o=Object.entries(g.lug).filter(([i])=>i!=sel).map(e=>e[1]);r=analyse(buf,sr,Math.max(110,g.c*1.2),Math.min(1200,g.c*2.4),o.length?med(o):g.c*1.5,.2)}
-  else{const c=(l.length?avg(g.lug):t)/g.ratio;r=analyse(buf,sr,c*(1+(g.ratio-1)*.45),Math.max(t*1.6,c*2.3),t,.08)}
-  const f=r.f??(st=='tune'?null:r.far);live=msg=null;
-  if(!f){msg=r.far?[`目標よりかなり${r.far<t?'低い':'高い'}音です`,`約${r.far.toFixed(0)}Hz（目標 ${t}Hz）。${r.far<t?'締めて':'緩めて'}から、ボルト${sel+1}の近くを叩いてください`]:['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
-  if(hits.length&&!near(f,med(hits),.03))hits=[];
+  const o=Object.entries(g.lug).filter(([i])=>i!=sel).map(e=>e[1]),ps=peaks(spectrum(buf,sr),80,1200,.1);
+  let f=null;if(ps.length)f=st=='center'?strongest(ps.filter(p=>p.f<900)):st=='lugs'?strongest(ps):nearest(ps,st=='tune'&&o.length?med(o):g.ref??W());
+  live=msg=null;
+  if(!f){msg=['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
+  if(hits.length&&st!='lugs'&&!near(f,med(hits),.03))hits=[];
   if(!hits.length)keep();
   hits=[...hits.slice(-2),f];const v=med(hits),full=hits.length==3;
-  if(st=='center'){live=v;if(full){g.c=v;g.lug={};later(()=>go('lugs'))}}
-  else{g.lug[sel]=v;g.note=null;
+  if(st=='center'){live=v;if(full)later(()=>{
+    // 中央がボルトとほぼ同じ高さなら、ボルトの音として中央の音を読んでいた。中央の高さを覚えて測り直す
+    if(v>avg(g.lug)*.85){D().g=null;GD().c0=v;go('lugs');msg=['もう一度、1周測ります','ボルトの音を読み違えていた可能性があります。<br>まだボルトは回さないでください'];return draw()}
+    g.c=v;go('done')})}
+  else{g.lug[sel]=v;g.note=null;if(st=='lugs')g.pk[sel]=ps;
     if(full&&st!='tune')later(()=>order(S.n).every(i=>g.lug[i]!=null)?measured():go(st));
     if(full&&st=='tune'&&state(v)=='ok')later(toTune)}
   save();draw();
@@ -181,32 +202,62 @@ function gotGuide(buf,sr){
 
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let l=2;l<=n;l<<=1){const h=l>>1,A=-2*Math.PI/l;for(let k=0;k<h;k++){const c=Math.cos(A*k),s=Math.sin(A*k);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
-// buf: 打音を含む波形。アタック後20msを捨て、最大280msの余韻から最も強いピークを探す
-function analyse(buf,sr,lo,hi,tgt,min){
+// buf: 打音を含む波形。アタック後20msを捨て、最大280msの余韻のスペクトルを返す
+function spectrum(buf,sr){
   let p=0,m=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]);if(v>m){m=v;p=i}}
-  const s=p+Math.round(.02*sr),L=Math.min(Math.round(.28*sr),buf.length-s);if(L<.1*sr)return{};
+  const s=p+Math.round(.02*sr),L=Math.min(Math.round(.28*sr),buf.length-s);if(L<.1*sr)return null;
   const N=32768,re=new Float64Array(N),im=new Float64Array(N),up=.012*sr;let mean=0;for(let i=0;i<L;i++)mean+=buf[s+i]/L;
   for(let i=0;i<L;i++)re[i]=(buf[s+i]-mean)*(i<up?.5-.5*Math.cos(Math.PI*i/up):.5+.5*Math.cos(Math.PI*(i-up)/(L-up)));
-  fft(re,im);const M=k=>Math.hypot(re[k],im[k]),hz=sr/N;
-  const best=(a,b)=>{let q=0,k=0;for(let i=Math.ceil(a/hz);i<=b/hz;i++){const v=M(i);if(v>q&&v>=M(i-1)&&v>=M(i+1)){q=v;k=i}}if(!k)return null;const x=Math.log(M(k-1)),y=Math.log(M(k)),z=Math.log(M(k+1)),w=x-2*y+z;return{q,f:(k+(w?.5*(x-z)/w:0))*hz}};
-  const all=best(lo,hi);if(!all)return{};
-  const fl=[];for(let i=Math.ceil(lo/hz);i<hi/hz;i+=3)fl.push(M(i));if(all.q<5*med(fl))return{};
-  if(!tgt)return{f:all.f};
-  const near=best(Math.max(lo,tgt*.75),Math.min(hi,tgt*1.3));return near&&near.q>all.q*min?{f:near.f}:{far:all.f};
+  fft(re,im);const M=new Float64Array(N/2);for(let k=0;k<N/2;k++)M[k]=Math.hypot(re[k],im[k]);return{M,hz:sr/N};
 }
+// lo〜hi のピークを低い順に。q は最大のピークとの比
+function peaks(sp,lo,hi,minq){
+  if(!sp)return[];const{M,hz}=sp,a=Math.ceil(lo/hz),b=Math.min(M.length-2,hi/hz);let top=0;const fl=[];
+  for(let i=a;i<b;i++){top=Math.max(top,M[i]);if(i%3==0)fl.push(M[i])}
+  if(top<5*med(fl))return[];
+  const ps=[];for(let i=a;i<b;i++){const q=M[i]/top;if(q<minq||M[i]<M[i-1]||M[i]<=M[i+1])continue;
+    const x=Math.log(M[i-1]),y=Math.log(M[i]),z=Math.log(M[i+1]),w=x-2*y+z,f=(i+(w?.5*(x-z)/w:0))*hz,l=ps[ps.length-1];
+    if(l&&f<l.f*1.1){if(q>l.q)ps[ps.length-1]={f,q}}else ps.push({f,q})}
+  return ps;
+}
+const strongest=ps=>ps.length?ps.reduce((x,y)=>y.q>x.q?y:x).f:null;
 function got(buf,sr){
   if(G())return gotGuide(buf,sr);
-  const r=analyse(buf,sr,100,700);msg=live=null;
-  if(!r.f){msg=['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
-  if(hits.length&&!near(r.f,med(hits),.03))hits=[];
-  if(!hits.length)keep();
-  hits=[...hits.slice(-2),r.f];D().whole=med(hits);save();draw();
+  const sp=spectrum(buf,sr),ps=peaks(sp,80,3000,.05),f=ps.find(p=>p.f<800&&p.q>=.2)?.f; // 基音 = 十分に強いピークのうち一番低いもの
+  msg=null;if(!f){msg=['音をうまく拾えませんでした','周りを静かにして、もう一度叩いてください'];return draw()}
+  AN().f=f;shot={sp,ps,f};save();draw();
 }
+// アナライザ: 灰色の線がいまの音、アンバーが最後に叩いた音
+let shot=null,liveDb=null;
+const F0=60,F1=3000,DB=60;
+function drawAna(){
+  const f=AN().f;$('steps').hidden=$('gbtn').hidden=$('pre').hidden=$('fix').hidden=true;$('clear').textContent='消す';
+  for(const e of $('mode').children)e.setAttribute('aria-pressed',e.dataset.v==S.mode);
+  $('fund').innerHTML=f?`<b>${f.toFixed(1)} Hz</b><span>基音　${note(f)}</span>`:'<b>– – –</b><span>基音</span>';
+  $('say').innerHTML=msg?`<b>${msg[0]}</b>${msg[1]}`:`<b>${f?'':'叩いてください'}</b>${shot?'アンバーは最後に叩いた音、灰色はいまの音':'基音と周波数の分布を表示します'}`;
+  drawSpec();
+}
+function drawSpec(){
+  const cv=$('spec'),w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(3,devicePixelRatio||1);if(!w)return;
+  if(cv.width!=Math.round(w*dp)||cv.height!=Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
+  const c=cv.getContext('2d'),top=30,bot=h-26,X=f=>10+(w-20)*Math.log(f/F0)/Math.log(F1/F0),Y=d=>top+(bot-top)*Math.min(1,Math.max(0,-d/DB));
+  c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,w,h);c.font='600 13px -apple-system,"Helvetica Neue",sans-serif';c.textAlign='center';
+  for(const f of[100,200,300,500,1000,2000]){c.fillStyle='#31343c';c.fillRect(X(f),top,1,bot-top);c.fillStyle='#a9a69d';c.fillText(f<1000?f:f/1000+'k',X(f),h-8)}
+  // 1pxごとに最大値を取って線にする
+  const trace=(get,hz)=>{c.beginPath();for(let x=10;x<=w-10;x++){const a=F0*(F1/F0)**((x-10)/(w-20)),b=F0*(F1/F0)**((x-9)/(w-20));let m=-1e9;for(let k=Math.round(a/hz);k<=Math.max(Math.round(a/hz),Math.floor(b/hz));k++)m=Math.max(m,get(k));c.lineTo(x,Y(m))}};
+  if(on&&liveDb){trace(k=>liveDb[k]+20,ctx.sampleRate/an.fftSize);c.strokeStyle='#8d8b84';c.lineWidth=1.2;c.stroke()}
+  if(shot){const{M,hz}=shot.sp;let m=0;for(let k=Math.ceil(F0/hz);k<F1/hz;k++)m=Math.max(m,M[k]);
+    trace(k=>20*Math.log10(M[k]/m+1e-9),hz);c.strokeStyle='#f0a93b';c.lineWidth=2;c.stroke();c.lineTo(w-10,bot);c.lineTo(10,bot);c.closePath();c.fillStyle='rgba(240,169,59,.16)';c.fill();
+    // 強いピークに周波数を書く（重なるものは省く）
+    const used=[],lab=[shot.ps.find(p=>p.f==shot.f),...[...shot.ps].filter(p=>p.f!=shot.f&&p.q>=.08).sort((a,b)=>b.q-a.q)].filter(Boolean);
+    for(const p of lab){const x=Math.min(w-24,Math.max(24,X(p.f)));if(used.length>4||used.some(u=>Math.abs(u-x)<28))continue;used.push(x);const y=Y(20*Math.log10(p.q));c.fillStyle=p.f==shot.f?'#f0a93b':'#e9e6dd';c.beginPath();c.arc(X(p.f),y,3.5,0,7);c.fill();c.fillText(p.f.toFixed(0),x,Math.max(16,y-9))}}
+}
+addEventListener('resize',()=>{if(!G())drawSpec()});
 
-let ctx,an,stream,on=false,raf,busy=0,floor=.002,lock;
+let ctx=null,an,stream,on=false,raf,busy=0,floor=.002,lock;
 const lvl=$('meter').firstChild;
 function loop(){
-  if(!on)return;raf=requestAnimationFrame(loop);an.getFloatTimeDomainData(big);const e=big.length;let s=0;for(let i=e-1024;i<e;i++)s+=big[i]*big[i];
+  if(!on)return;raf=requestAnimationFrame(loop);if(!G()){liveDb??=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(liveDb);drawSpec()}an.getFloatTimeDomainData(big);const e=big.length;let s=0;for(let i=e-1024;i<e;i++)s+=big[i]*big[i];
   const r=Math.sqrt(s/1024),t=ctx.currentTime,th=Math.max(.0015*Math.pow(60,1-S.sens/100),floor*4);
   lvl.style.transform=`scaleX(${Math.min(1,Math.max(0,1+Math.log10(r+1e-6)/3.2))})`;
   if(t<busy)return;
@@ -223,7 +274,7 @@ $('mic').onclick=async()=>{
     try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
     ctx=new(window.AudioContext||webkitAudioContext)();const wake=ctx.resume();
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await wake;
-    an=ctx.createAnalyser();an.fftSize=32768;const g=ctx.createGain();g.gain.value=0;ctx.createMediaStreamSource(stream).connect(an);an.connect(g);g.connect(ctx.destination);
+    an=ctx.createAnalyser();an.fftSize=32768;an.smoothingTimeConstant=.5;const g=ctx.createGain();g.gain.value=0;ctx.createMediaStreamSource(stream).connect(an);an.connect(g);g.connect(ctx.destination);
     stream.getTracks()[0].onended=()=>on&&stop(['マイクが止まりました','もう一度始めてください']);
     ctx.onstatechange=()=>{if(on&&ctx?.state!='running')stop(['マイクが止まりました','もう一度始めてください'])};
     on=true;busy=ctx.currentTime+.7;floor=.002;hits=[];msg=null;$('mic').className='on';$('mic').textContent='聞いています（押すと停止）';
@@ -241,11 +292,11 @@ let actx,src;$('demo').onclick=()=>{if(!G())return;const f=W();let c=ctx;
 
 for(const k of['n','head','mode'])$(k).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[k]=k=='n'?+v:v;save();pick(G()?gsel():0)};
 $('gbtn').onclick=()=>{keep();D().g=null;save();pick(0)};
-$('drum').onclick=e=>{const g=e.target.closest('.lug');if(g&&L()&&GD().step!='done'){GD().note=null;pick(+g.dataset.i)}};
+$('drum').onclick=e=>{const g=e.target.closest('.lug');if(g&&L()&&!/center|done/.test(GD().step)){GD().note=null;pick(+g.dataset.i)}};
 $('drum').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();$('drum').onclick(e)}};
-$('pre').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!=S.pre){S.pre=v;const g=GD();if(/tune|check|done/.test(g.step)){const full=Object.keys(g.lug).length==S.n;g.step=full?'tune':'lugs';if(full)coarse()}save();pick(gsel())}};
+$('pre').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!=S.pre){S.pre=v;const g=GD();if(/tune|check|center|done/.test(g.step)){const full=Object.keys(g.lug).length==S.n;g.step=full?'tune':'lugs';if(full)coarse()}save();pick(gsel())}};
 $('sens').value=S.sens;$('sens').oninput=e=>{S.sens=+e.target.value;save()};
-$('clear').onclick=()=>{keep();const d=D();if(G())d.g=null;else d.whole=null;save();pick(0)};
+$('clear').onclick=()=>{keep();const d=D();if(G())d.g=null;else{AN().f=null;shot=null}save();pick(0)};
 $('undo').onclick=()=>{if(prev){S.d=JSON.parse(prev);prev=null;$('undo').disabled=true;save();pick(G()?gsel():0)}};
 pick(G()?gsel():0);
 // 開いたときと戻ってきたときに更新を確かめ、新しい版が入ったら読み直す（測定中は止めるまで待つ）
